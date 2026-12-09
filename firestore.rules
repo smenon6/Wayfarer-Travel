@@ -1,0 +1,233 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() > 0 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+        'uid',
+        'email',
+        'displayName',
+        'authProvider',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'uid',
+        'email',
+        'displayName',
+        'photoUrl',
+        'authProvider',
+        'homeAirport',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.uid is string
+      && data.uid == userId
+      && data.uid == request.auth.uid
+      && isValidId(data.uid)
+      && data.email is string
+      && data.email.size() > 0
+      && data.email.size() <= 254
+      && data.displayName is string
+      && data.displayName.size() <= 100
+      && (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500))
+      && data.authProvider is string
+      && data.authProvider in ['google', 'password']
+      && (!('homeAirport' in data) || (data.homeAirport is string && data.homeAirport.size() <= 120))
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    function isValidSavedTrip(data, userId, tripId) {
+      return data.keys().hasAll([
+        'id',
+        'ownerId',
+        'tripTitle',
+        'overviewSummary',
+        'originCity',
+        'timingLabel',
+        'totalNights',
+        'perPersonMidRangeTotal',
+        'planCreatedAt',
+        'request',
+        'timingAssessment',
+        'budgetEstimate',
+        'flights',
+        'cities',
+        'intercityTransit',
+        'groundingSources',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.keys().hasOnly([
+        'id',
+        'ownerId',
+        'tripTitle',
+        'overviewSummary',
+        'originCity',
+        'timingLabel',
+        'totalNights',
+        'perPersonMidRangeTotal',
+        'planCreatedAt',
+        'routeOptimizationNote',
+        'maxTotalNights',
+        'idealRecommendedTotalDays',
+        'idealTripLengthNote',
+        'request',
+        'timingAssessment',
+        'budgetEstimate',
+        'flights',
+        'cities',
+        'intercityTransit',
+        'groundingSources',
+        'createdAt',
+        'updatedAt'
+      ])
+      && data.id is string
+      && data.id == tripId
+      && isValidId(data.id)
+      && data.ownerId is string
+      && data.ownerId == userId
+      && data.ownerId == request.auth.uid
+      && isValidId(data.ownerId)
+      && data.tripTitle is string
+      && data.tripTitle.size() > 0
+      && data.tripTitle.size() <= 200
+      && data.overviewSummary is string
+      && data.overviewSummary.size() <= 2000
+      && data.originCity is string
+      && data.originCity.size() > 0
+      && data.originCity.size() <= 150
+      && data.timingLabel is string
+      && data.timingLabel.size() <= 150
+      && data.totalNights is int
+      && data.totalNights >= 0
+      && data.totalNights <= 365
+      && data.perPersonMidRangeTotal is string
+      && data.perPersonMidRangeTotal.size() <= 100
+      && data.planCreatedAt is string
+      && data.planCreatedAt.size() <= 64
+      && (!('routeOptimizationNote' in data) || (data.routeOptimizationNote is string && data.routeOptimizationNote.size() <= 1500))
+      && (!('maxTotalNights' in data) || (data.maxTotalNights is int && data.maxTotalNights >= 1 && data.maxTotalNights <= 365))
+      && (!('idealRecommendedTotalDays' in data) || (data.idealRecommendedTotalDays is string && data.idealRecommendedTotalDays.size() <= 100))
+      && (!('idealTripLengthNote' in data) || (data.idealTripLengthNote is string && data.idealTripLengthNote.size() <= 1500))
+      && data.request is map
+      && data.timingAssessment is map
+      && data.budgetEstimate is map
+      && data.flights is list
+      && data.flights.size() <= 25
+      && (data.flights.size() == 0 || data.flights[0] is map)
+      && data.cities is list
+      && data.cities.size() > 0
+      && data.cities.size() <= 15
+      && data.cities[0] is map
+      && data.intercityTransit is list
+      && data.intercityTransit.size() <= 20
+      && (data.intercityTransit.size() == 0 || data.intercityTransit[0] is map)
+      && data.groundingSources is list
+      && data.groundingSources.size() <= 20
+      && (data.groundingSources.size() == 0 || data.groundingSources[0] is map)
+      && data.createdAt is timestamp
+      && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isSignedIn()
+        && isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'homeAirport',
+          'photoUrl',
+          'email',
+          'authProvider',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /savedTrips/{tripId} {
+        allow get: if isSignedIn() && isValidId(userId) && isValidId(tripId) && isOwner(userId);
+        allow list: if isSignedIn() && isValidId(userId) && isOwner(userId) && existing().ownerId == request.auth.uid;
+        allow create: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(tripId)
+          && isOwner(userId)
+          && isValidSavedTrip(incoming(), userId, tripId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow update: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(tripId)
+          && isOwner(userId)
+          && isValidSavedTrip(incoming(), userId, tripId)
+          && incoming().id == existing().id
+          && incoming().ownerId == existing().ownerId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'tripTitle',
+            'overviewSummary',
+            'originCity',
+            'timingLabel',
+            'totalNights',
+            'perPersonMidRangeTotal',
+            'routeOptimizationNote',
+            'maxTotalNights',
+            'idealRecommendedTotalDays',
+            'idealTripLengthNote',
+            'request',
+            'timingAssessment',
+            'budgetEstimate',
+            'flights',
+            'cities',
+            'intercityTransit',
+            'groundingSources',
+            'updatedAt'
+          ])
+          && exists(/databases/$(database)/documents/users/$(userId));
+        allow delete: if isSignedIn()
+          && isValidId(userId)
+          && isValidId(tripId)
+          && isOwner(userId)
+          && existing().ownerId == request.auth.uid;
+      }
+    }
+  }
+}

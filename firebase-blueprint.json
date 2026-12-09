@@ -1,0 +1,169 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated Wayfarer traveler profile and preferences, strictly owned by the user.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 254
+        },
+        "displayName": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "photoUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "authProvider": {
+          "type": "string",
+          "enum": ["google", "password"],
+          "maxLength": 32
+        },
+        "homeAirport": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "email", "displayName", "authProvider", "createdAt", "updatedAt"]
+    },
+    "SavedTrip": {
+      "title": "SavedTrip",
+      "description": "A user-saved multi-city itinerary including route, flights, stays, transit, and activities.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "ownerId": {
+          "type": "string",
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "tripTitle": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "overviewSummary": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "originCity": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "timingLabel": {
+          "type": "string",
+          "maxLength": 150
+        },
+        "totalNights": {
+          "type": "integer"
+        },
+        "perPersonMidRangeTotal": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "planCreatedAt": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "routeOptimizationNote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "maxTotalNights": {
+          "type": "integer"
+        },
+        "idealRecommendedTotalDays": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "idealTripLengthNote": {
+          "type": "string",
+          "maxLength": 1500
+        },
+        "request": {
+          "type": "object"
+        },
+        "timingAssessment": {
+          "type": "object"
+        },
+        "budgetEstimate": {
+          "type": "object"
+        },
+        "flights": {
+          "type": "array"
+        },
+        "cities": {
+          "type": "array"
+        },
+        "intercityTransit": {
+          "type": "array"
+        },
+        "groundingSources": {
+          "type": "array"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerId",
+        "tripTitle",
+        "overviewSummary",
+        "originCity",
+        "timingLabel",
+        "totalNights",
+        "perPersonMidRangeTotal",
+        "planCreatedAt",
+        "request",
+        "timingAssessment",
+        "budgetEstimate",
+        "flights",
+        "cities",
+        "intercityTransit",
+        "groundingSources",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": {
+        "$ref": "#/entities/UserProfile"
+      },
+      "description": "Private traveler profile and default home airport settings."
+    },
+    "/users/{userId}/savedTrips/{tripId}": {
+      "schema": {
+        "$ref": "#/entities/SavedTrip"
+      },
+      "description": "Saved multi-city itineraries owned by a specific authenticated user."
+    }
+  }
+}

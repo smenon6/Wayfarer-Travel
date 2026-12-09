@@ -1,0 +1,6 @@
+{
+  "name": "Wayfarer",
+  "description": "Multi-city trip planner combining travel advisor pacing, online traveler consensus, mid-range stays, transit passes, and direct booking links.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
